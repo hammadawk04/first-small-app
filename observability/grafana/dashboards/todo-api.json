@@ -1,6 +1,6 @@
 {
   "uid": "todo-api",
-  "title": "Todo API - Deploy & Observe (ESOF401)",
+  "title": "Todo API - Deploy & Observe (ESOF401) - Hammadahamane Alousseyna 20222022769",
   "description": "Metrics from Prometheus and logs from Loki for the todo-api service.",
   "tags": [
     "esof401",

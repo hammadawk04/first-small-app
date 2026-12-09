@@ -14,8 +14,8 @@ def _float(name: str, default: float) -> float:
 @dataclass
 class Settings:
     service_name: str = os.getenv("SERVICE_NAME", "todo-api")
-    student_name: str = os.getenv("STUDENT_NAME", "Student Name")
-    student_id: str = os.getenv("STUDENT_ID", "000000000")
+    student_name: str = os.getenv("STUDENT_NAME", "Hammadahamane Alousseyna")
+    student_id: str = os.getenv("STUDENT_ID", "20222022769")
     log_level: str = os.getenv("LOG_LEVEL", "INFO").upper()
     # Probability (0..1) that POST /todos fails with a simulated storage error.
     # Used to produce real error logs / 5xx metrics for the demo. 0 disables it.

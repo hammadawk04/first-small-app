@@ -2,6 +2,8 @@
 
 ESOF401 Software Deployment and Maintenance: final assignment.
 
+**Student:** Hammadahamane Alousseyna, **Student ID:** 20222022769
+
 A small **FastAPI** to-do service that is **packaged with Docker**, **built, tested and published by GitHub Actions**, **monitored with Prometheus + Grafana**, and has its **logs collected in Grafana Loki** (the bonus tool).
 
 | Phase | Tool | Config file |
@@ -64,8 +66,8 @@ Interactive API docs: <http://localhost:8000/docs>
 Requirements: Docker Desktop (or Docker Engine + Compose v2), 8 GB RAM.
 
 ```bash
-git clone https://github.com/<your-user>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/hammadawk04/first-small-app.git
+cd first-small-app
 cp .env.example .env          # then edit STUDENT_NAME, STUDENT_ID, GRAFANA_ADMIN_PASSWORD
 docker compose up -d --build
 docker compose ps             # all services "running", todo-api "healthy"
@@ -82,7 +84,7 @@ Then open:
 | What | URL | Notes |
 |---|---|---|
 | API docs | <http://localhost:8000/docs> | |
-| Grafana dashboard | <http://localhost:3000> | login from `.env` (default `admin` / `admin`), opens **Todo API - Deploy & Observe** |
+| Grafana dashboard | <http://localhost:3000> | login from `.env` (default `admin` / `admin`), opens **Todo API - Deploy & Observe (ESOF401)** |
 | Prometheus targets | <http://localhost:9090/targets> | `todo-api` should be **UP** |
 | Prometheus alerts | <http://localhost:9090/alerts> | `TodoApiHighErrorRate`, `TodoApiSlowResponses`, `TodoApiDown` |
 | Alloy pipeline | <http://localhost:12345> | shows the log pipeline components |
@@ -128,12 +130,12 @@ ruff check app tests scripts       # lint
 
 1. **Build**: install dependencies, lint with ruff, check that the app imports.
 2. **Test**: run `pytest` and upload the JUnit report as an artifact.
-3. **Package**: build the Docker image, start it and smoke-test `/health`, `/todos` and `/metrics`, then push it to `ghcr.io/<owner>/<repo>:latest` and `:<commit-sha>` (not for pull requests).
+3. **Package**: build the Docker image, start it and smoke-test `/health`, `/todos` and `/metrics`, then push it to `ghcr.io/hammadawk04/first-small-app:latest` and `:<commit-sha>` (not for pull requests).
 
 No secrets are stored in the repo. The push uses the automatic `GITHUB_TOKEN`. To pull the published image:
 
 ```bash
-docker pull ghcr.io/<owner>/<repo>:latest
+docker pull ghcr.io/hammadawk04/first-small-app:latest
 ```
 
 ## Repository layout

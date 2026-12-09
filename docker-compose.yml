@@ -16,8 +16,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      STUDENT_NAME: ${STUDENT_NAME:-Your Name}
-      STUDENT_ID: ${STUDENT_ID:-000000000}
+      STUDENT_NAME: ${STUDENT_NAME:-Hammadahamane Alousseyna}
+      STUDENT_ID: ${STUDENT_ID:-20222022769}
       FAILURE_RATE: ${FAILURE_RATE:-0.05}
       MAX_JITTER_MS: ${MAX_JITTER_MS:-400}
       LOG_LEVEL: INFO
