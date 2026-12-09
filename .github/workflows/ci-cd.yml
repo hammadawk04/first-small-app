@@ -1,0 +1,120 @@
+name: CI/CD
+
+# Run on every push and pull request to main, and allow manual runs from the Actions tab.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default; the package job asks for more below.
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ---------------------------------------------------------------- build ---
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check app tests scripts
+
+      - name: Compile and import the app
+        run: |
+          python -m compileall -q app
+          python -c "from app.main import app; print('Loaded', app.title, app.version)"
+
+  # ----------------------------------------------------------------- test ---
+  test:
+    name: Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v --junitxml=test-results/junit.xml
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+
+  # -------------------------------------------------------------- package ---
+  package:
+    name: Package (Docker image)
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # needed to push to GitHub Container Registry
+    steps:
+      - uses: actions/checkout@v4
+
+      # ghcr.io requires a lower-case image name; github.repository may contain capitals.
+      - name: Set image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true          # keep the image in the runner's Docker so we can test it
+          push: false
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name smoke -p 8000:8000 "$IMAGE:${GITHUB_SHA}"
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/health; then echo; echo "Container is healthy"; break; fi
+            sleep 1
+          done
+          curl -fsS -X POST http://localhost:8000/todos -H 'Content-Type: application/json' -d '{"title":"smoke test"}'
+          echo
+          curl -fsS http://localhost:8000/metrics | grep http_requests_total
+          docker logs smoke
+          docker rm -f smoke
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # automatic token, nothing stored in the repo
+
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        run: docker push --all-tags "$IMAGE"

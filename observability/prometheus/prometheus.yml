@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 5s       # how often Prometheus pulls metrics (short, so the demo reacts quickly)
+  evaluation_interval: 15s  # how often alert rules are evaluated
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Our application: Prometheus calls http://todo-api:8000/metrics every 5 s.
+  # "todo-api" is the docker-compose service name, resolved by Docker's internal DNS.
+  - job_name: todo-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["todo-api:8000"]
+        labels:
+          app: todo-api
+
+  # Prometheus also monitors itself.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

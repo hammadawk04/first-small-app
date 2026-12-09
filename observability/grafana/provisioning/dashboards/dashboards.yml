@@ -1,0 +1,11 @@
+# Load every dashboard JSON file from /etc/grafana/dashboards into the "ESOF401" folder.
+apiVersion: 1
+
+providers:
+  - name: esof401
+    folder: ESOF401
+    type: file
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards

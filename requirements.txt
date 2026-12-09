@@ -1,0 +1,4 @@
+# Runtime dependencies (installed into the Docker image)
+fastapi==0.166.0
+uvicorn==0.56.0
+prometheus_client==0.26.0

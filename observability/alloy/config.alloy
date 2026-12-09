@@ -1,0 +1,68 @@
+// Grafana Alloy pipeline: Docker container logs -> parse JSON -> Loki.
+// Alloy replaces Promtail, which Grafana deprecated in favour of Alloy.
+
+// 1. Discover running containers through the Docker socket, keeping only
+//    the todo-api service from our docker-compose project.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.service=todo-api"]
+  }
+}
+
+// 2. Turn Docker metadata into Loki labels we can query on.
+discovery.relabel "containers" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// 3. Tail the stdout/stderr of each discovered container.
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.process.json_logs.receiver]
+}
+
+// 4. Our app writes one JSON object per line. Extract "level" and make it a
+//    label (only info/warning/error - low cardinality), and use the app's own
+//    timestamp instead of the time Alloy read the line.
+loki.process "json_logs" {
+  stage.json {
+    expressions = {
+      level     = "level",
+      timestamp = "timestamp",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339"
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// 5. Push the log lines to Loki.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
